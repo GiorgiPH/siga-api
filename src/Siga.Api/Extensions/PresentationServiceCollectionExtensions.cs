@@ -12,6 +12,7 @@ using Siga.Api.ErrorHandling;
 using Siga.Api.OpenApi;
 using Siga.Api.Services;
 using Siga.Application.Abstractions.Security;
+using Siga.Application.Features.Auth;
 using Siga.Domain.Common;
 using Siga.Infrastructure.Persistence;
 using Siga.Infrastructure.Security;
@@ -41,6 +42,7 @@ internal static class PresentationServiceCollectionExtensions
                     "La petición no tiene un formato válido.", traceId, errors));
             });
 
+        services.AddOptions<ErrorHandlingOptions>().BindConfiguration(ErrorHandlingOptions.SectionName);
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 
@@ -70,7 +72,12 @@ internal static class PresentationServiceCollectionExtensions
                     OnForbidden = AuthResponseWriter.WriteForbiddenAsync
                 };
             });
-        services.AddAuthorization();
+        services.AddAuthorization(o =>
+        {
+            // Una política por permiso de la app móvil (claim "permissions")
+            foreach (var permission in MobilePermissions.All)
+                o.AddPolicy(permission, p => p.RequireAuthenticatedUser().RequireClaim(MobilePermissions.ClaimType, permission));
+        });
 
         // Rate limiting
         services.AddRateLimiter(o =>

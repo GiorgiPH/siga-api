@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Siga.Application.Abstractions.Security;
+using Siga.Application.Features.Auth;
 
 namespace Siga.Infrastructure.Security;
 
@@ -26,6 +27,8 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
         };
         if (!string.IsNullOrWhiteSpace(userType))
             claims.Add(new Claim("role", userType.Trim()));
+        // Provisional (ADR-006): todo usuario activo recibe todos los permisos de la app móvil.
+        claims.AddRange(MobilePermissions.All.Select(p => new Claim(MobilePermissions.ClaimType, p)));
 
         var descriptor = new SecurityTokenDescriptor
         {

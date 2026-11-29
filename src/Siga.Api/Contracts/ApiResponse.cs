@@ -14,7 +14,10 @@ public sealed record ApiResponse<T>
     public string? TraceId { get; init; }
     public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.UtcNow;
 
-    /// <summary>Solo en Development: detalle técnico de excepciones.</summary>
+    /// <summary>
+    /// Detalle técnico de la excepción. SEGURIDAD: solo en Development con bandera explícita
+    /// (ExceptionDetailPolicy); en cualquier otro ambiente es null y no se serializa (AGENTS.md §7.1).
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Detail { get; init; }
 }

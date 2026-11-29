@@ -33,6 +33,8 @@ public sealed class AuthEndpointsTests(SqlServerFixture db) : IDisposable
         data.GetProperty("accessToken").GetString().ShouldNotBeNullOrEmpty();
         data.GetProperty("refreshToken").GetString()!.Length.ShouldBe(86);
         data.GetProperty("user").GetProperty("userName").GetString().ShouldBe(SqlServerFixture.ActiveUser);
+        data.GetProperty("user").GetProperty("permissions").EnumerateArray().Select(p => p.GetString())
+            .ShouldContain("mobile.dashboard.read");
     }
 
     [Fact]

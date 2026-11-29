@@ -1,12 +1,15 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Siga.Api.Contracts;
 
 namespace Siga.Api.ErrorHandling;
 
 internal sealed partial class GlobalExceptionHandler(
-    ILogger<GlobalExceptionHandler> logger, IHostEnvironment env) : IExceptionHandler
+    ILogger<GlobalExceptionHandler> logger,
+    IHostEnvironment env,
+    IOptions<ErrorHandlingOptions> options) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
@@ -30,8 +33,10 @@ internal sealed partial class GlobalExceptionHandler(
 
         var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(
-            ApiResponse.Fail(code, message, traceId, detail: env.IsDevelopment() ? exception.ToString() : null), ct);
+        // SEGURIDAD: al cliente solo code + mensaje genérico + traceId; la excepción completa queda en el log.
+        // El detalle técnico solo sale con doble candado (Development + bandera), nunca en producción.
+        var detail = ExceptionDetailPolicy.CanIncludeDetails(env, options.Value) ? exception.ToString() : null;
+        await context.Response.WriteAsJsonAsync(ApiResponse.Fail(code, message, traceId, detail: detail), ct);
         return true;
     }
 
